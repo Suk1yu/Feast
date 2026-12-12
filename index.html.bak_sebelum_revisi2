@@ -1,0 +1,78 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RM Megafest · Denah 3D</title>
+<link rel="icon" href="logo.webp" type="image/webp">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+<style>
+:root{--card:#15161a;--chip:#22242a;--line:#2a2c32;--mut:#8b8e96;--txt:#c9ccd3;--ac:#e8672c;--pl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6.5 0v13M0 6.5h13' stroke='%23fff' stroke-opacity='.5'/%3E%3C/svg%3E")}
+*{box-sizing:border-box}html{background:#9ec4e6}html,body{height:100%;margin:0;font:15px system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;overflow:hidden}
+#sky{position:fixed;inset:0;z-index:-1}#sky i{position:absolute;inset:0;opacity:0;transition:opacity .9s}#sky i.on{opacity:1}
+#sky .pagi{background:linear-gradient(180deg,#6f9fd8 0%,#f0b088 76%,#f8d3a4 100%)}
+#sky .siang{background:linear-gradient(180deg,#a9d2ee,#dcecf7)}
+#sky .malam{background:radial-gradient(1.6px 1.6px at 11% 14%,#fff,transparent),radial-gradient(1px 1px at 24% 6%,#fff,transparent),radial-gradient(1.3px 1.3px at 38% 21%,#fff,transparent),radial-gradient(1px 1px at 52% 9%,#fff,transparent),radial-gradient(1.7px 1.7px at 66% 17%,#fff,transparent),radial-gradient(1px 1px at 79% 7%,#fff,transparent),radial-gradient(1.4px 1.4px at 91% 19%,#fff,transparent),radial-gradient(1px 1px at 17% 33%,#fff,transparent),radial-gradient(1.2px 1.2px at 46% 36%,#fff,transparent),radial-gradient(1px 1px at 72% 31%,#fff,transparent),radial-gradient(1.2px 1.2px at 88% 41%,#fff,transparent),linear-gradient(180deg,#040816,#17284c)}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* kartu gaya dashboard */
+.dc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0008}
+.dc::before{content:'';position:absolute;inset:-6px;pointer-events:none;background-image:var(--pl),var(--pl),var(--pl),var(--pl);background-position:left top,right top,left bottom,right bottom;background-repeat:no-repeat;background-size:13px 13px}
+.dh{display:flex;align-items:center;gap:12px}
+.ic{flex:none;width:38px;height:38px;border-radius:10px;background:var(--chip);border:1px solid var(--line);display:grid;place-items:center}
+.ic svg{width:20px;height:20px;stroke:var(--ac);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dh h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.01em;line-height:1.25}
+.dh small{display:block;margin-top:2px;font-size:11.5px;color:var(--mut)}
+.dl{height:1px;margin:13px 0;background:linear-gradient(90deg,var(--line),var(--line) 70%,transparent)}
+/* header */
+#lg{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;z-index:5;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#logo{height:86px;width:auto;display:block;filter:drop-shadow(0 0 5px #0008) drop-shadow(0 1px 2px #0006)}
+#tm{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 21px);right:8px;width:44px;height:44px;z-index:5;background:none;border:0;padding:0;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 1px 3px #000a);-webkit-tap-highlight-color:transparent}
+#tm svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* pemilih gulir (waktu & grafik) */
+.pk{position:fixed;left:50%;top:50%;width:230px;height:156px;transform:translate(-50%,-50%);z-index:9}
+.pk::before,.pk::after{content:'';position:absolute;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 5px #000a;pointer-events:none;z-index:1}
+.pk::before{top:52px}.pk::after{top:102px}
+.pkw{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent)}
+.pkw::-webkit-scrollbar{display:none}
+.sp,.ti{height:52px;display:flex;align-items:center;justify-content:center}
+.ti{scroll-snap-align:center;color:#fff;font-size:28px;font-weight:700;letter-spacing:.2em;opacity:.45;text-shadow:0 1px 4px #000a;cursor:pointer;transition:opacity .2s;user-select:none}
+.ti.sel{opacity:1}
+/* titik: cahaya putih berdenyut */
+#m{position:fixed;inset:0;pointer-events:none;z-index:2}
+.pin{position:absolute;pointer-events:auto;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+.pin i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px rgba(255,255,255,.9),0 0 0 1px rgba(20,30,45,.28);animation:beat 2.8s ease-in-out infinite;will-change:transform}
+.pin i::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 0 6px rgba(255,255,255,.4);animation:ring 2.8s ease-out infinite;will-change:transform,opacity}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+@keyframes ring{0%{transform:scale(.6);opacity:.9}70%,100%{transform:scale(1.9);opacity:0}}
+@keyframes glow{0%,100%{opacity:.7}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pin i{animation:glow 3.4s ease-in-out infinite}.pin i::after{animation:none;opacity:.45}}
+/* panel deskripsi */
+#sheet{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 84px);width:min(330px,64vw);z-index:6;transform:translateX(130%);transition:transform .3s ease}
+#sheet.on{transform:none}
+.sb{padding:16px;max-height:calc(100vh - 128px);overflow:auto;scrollbar-width:thin}
+#sd{margin:0;font-size:13px;line-height:1.55;color:var(--txt)}
+.hint{display:flex;align-items:center;gap:7px;margin:14px 0 0;font-size:11.5px;color:var(--mut)}
+.hint i{width:6px;height:6px;border-radius:50%;background:var(--ac);flex:none}
+/* petunjuk grafik (menunjuk logo) */
+#nt{position:fixed;left:124px;top:max(20px,calc(env(safe-area-inset-top) + 20px));width:min(250px,calc(100vw - 140px));padding:14px;z-index:8;opacity:0;transform:translateX(-8px);transition:opacity .35s,transform .35s;pointer-events:none}
+#nt.on{opacity:1;transform:none}
+#nt::after{content:'';position:absolute;left:-7px;top:25px;width:12px;height:12px;background:var(--card);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+#load,#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;text-align:center;padding:14px 20px;max-width:80vw;font-size:13px;color:var(--txt)}
+#load b{color:#fff}
+#toast{position:fixed;left:50%;top:104px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:12.5px;padding:8px 14px;border-radius:10px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+/* latar blur tipis saat memuat peta / memilih grafik / memilih waktu */
+#bk{position:fixed;inset:0;z-index:4;background:rgba(8,12,20,.12);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+#bk.on{opacity:1}
+</style></head><body>
+<div id="sky"><i class="pagi" data-t="pagi"></i><i class="siang on" data-t="siang"></i><i class="malam" data-t="malam"></i></div>
+<div id="bk" class="on"></div>
+<button id="lg" aria-label="Atur grafik"><img id="logo" src="logo.webp" alt="RM Megafest" width="102" height="86"></button>
+<button id="tm" aria-label="Pilih waktu"><span id="tmi"></span></button>
+<div id="nt" class="dc" role="status"><div class="dh"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><div><h2>Atur grafik</h2><small>Klik logo untuk memilih kualitas tampilan</small></div></div></div>
+<div id="tp" class="pk" hidden><div id="tpw" class="pkw"><div class="sp"></div><div class="ti" data-t="pagi">PAGI</div><div class="ti" data-t="siang">SIANG</div><div class="ti" data-t="malam">MALAM</div><div class="sp"></div></div></div>
+<div id="gp" class="pk" hidden><div id="gpw" class="pkw"><div class="sp"></div><div class="ti">OTOMATIS</div><div class="ti">RENDAH</div><div class="ti">SEDANG</div><div class="ti">TINGGI</div><div class="sp"></div></div></div>
+<div id="m"></div><div id="load" class="dc">Memuat denah… <b id="pct">0%</b></div>
+<div id="msg" class="dc" hidden></div><div id="toast"></div>
+<aside id="sheet" class="dc"><div class="sb"><div class="dh"><span class="ic" id="sic"></span><div><h2 id="sj"></h2><small id="sk"></small></div></div><div class="dl"></div><p id="sd"></p><p class="hint"><i></i>Ketuk di mana saja untuk kembali</p></div></aside>
+<div id="list" hidden></div>
+<div id="old" hidden style="position:fixed;inset:0;z-index:99;background:#fff;color:#000;padding:24px">Browser kamu terlalu lama untuk peta 3D ini. Perbarui Chrome atau Android System WebView lewat Play Store.</div>
+<script>if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('old').hidden=false</script>
+<script type="module" src="./app.js"></script></body></html>

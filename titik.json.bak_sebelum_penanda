@@ -1,0 +1,364 @@
+{
+ "home": {
+  "target": [
+   -1,
+   0,
+   0
+  ],
+  "jarak": 88
+ },
+ "batas": [
+  -62,
+  58,
+  -36,
+  36
+ ],
+ "titik": [
+  {
+   "id": "panggung",
+   "judul": "Panggung Utama",
+   "kategori": "Acara",
+   "posisi": [
+    -14.6,
+    4,
+    -22.3
+   ],
+   "jarak": 34,
+   "deskripsi": "Panggung utama acara."
+  },
+  {
+   "id": "foh",
+   "judul": "FOH (Front of House)",
+   "kategori": "Acara",
+   "posisi": [
+    -14.1,
+    2,
+    -4.5
+   ],
+   "jarak": 22,
+   "deskripsi": "Posisi kontrol suara dan cahaya."
+  },
+  {
+   "id": "gerbang-utama",
+   "judul": "Gerbang Utama",
+   "kategori": "Akses",
+   "posisi": [
+    -13.5,
+    2,
+    31.4
+   ],
+   "jarak": 24,
+   "deskripsi": "Pintu masuk utama pengunjung."
+  },
+  {
+   "id": "gerbang-vip",
+   "judul": "Gerbang VIP",
+   "kategori": "Akses",
+   "posisi": [
+    -35.9,
+    1.5,
+    -15.0
+   ],
+   "jarak": 20,
+   "deskripsi": "Pintu masuk khusus member VIP, lewat jalan VIP."
+  },
+  {
+   "id": "tiket",
+   "judul": "Stand Tiket",
+   "kategori": "Akses",
+   "posisi": [
+    54.4,
+    2,
+    29.4
+   ],
+   "jarak": 20,
+   "deskripsi": "Pembelian dan penukaran tiket."
+  },
+  {
+   "id": "mushola",
+   "judul": "Mushola",
+   "kategori": "Fasilitas",
+   "posisi": [
+    10.5,
+    3,
+    28.6
+   ],
+   "jarak": 20,
+   "deskripsi": "Tempat ibadah."
+  },
+  {
+   "id": "toilet-putra-putri",
+   "judul": "Toilet Putra/Putri",
+   "kategori": "Fasilitas",
+   "posisi": [
+    13.2,
+    1.5,
+    23.4
+   ],
+   "jarak": 16,
+   "deskripsi": "Toilet putra dan putri."
+  },
+  {
+   "id": "toilet-umum",
+   "judul": "Toilet Umum",
+   "kategori": "Fasilitas",
+   "posisi": [
+    0.1,
+    1.5,
+    -33.7
+   ],
+   "jarak": 18,
+   "deskripsi": "Deretan toilet umum."
+  },
+  {
+   "id": "kesehatan",
+   "judul": "Stand Kesehatan",
+   "kategori": "Kesehatan",
+   "posisi": [
+    12.9,
+    2,
+    19.1
+   ],
+   "jarak": 18,
+   "deskripsi": "Pos pertolongan pertama."
+  },
+  {
+   "id": "ambulans-barat",
+   "judul": "Ambulans Barat",
+   "kategori": "Kesehatan",
+   "posisi": [
+    -39.6,
+    1,
+    -29.3
+   ],
+   "jarak": 18,
+   "deskripsi": "Titik siaga ambulans sisi barat."
+  },
+  {
+   "id": "ambulans-timur",
+   "judul": "Ambulans Timur",
+   "kategori": "Kesehatan",
+   "posisi": [
+    12.0,
+    1,
+    15.6
+   ],
+   "jarak": 18,
+   "deskripsi": "Titik siaga ambulans sisi timur."
+  },
+  {
+   "id": "damkar-barat",
+   "judul": "Damkar Barat",
+   "kategori": "Keamanan",
+   "posisi": [
+    -39.1,
+    1.5,
+    7.9
+   ],
+   "jarak": 18,
+   "deskripsi": "Titik siaga pemadam kebakaran sisi barat."
+  },
+  {
+   "id": "damkar-tengah",
+   "judul": "Damkar Tengah",
+   "kategori": "Keamanan",
+   "posisi": [
+    -13.5,
+    1.5,
+    9.8
+   ],
+   "jarak": 18,
+   "deskripsi": "Titik siaga pemadam kebakaran area tengah."
+  },
+  {
+   "id": "damkar-timur",
+   "judul": "Damkar Timur",
+   "kategori": "Keamanan",
+   "posisi": [
+    9.7,
+    1.5,
+    8.0
+   ],
+   "jarak": 18,
+   "deskripsi": "Titik siaga pemadam kebakaran sisi timur."
+  },
+  {
+   "id": "kuliner-barat",
+   "judul": "Stand Kuliner Barat",
+   "kategori": "Kuliner",
+   "posisi": [
+    -30.6,
+    2,
+    26.7
+   ],
+   "jarak": 26,
+   "deskripsi": "Stand makanan berat dan ringan, deretan barat."
+  },
+  {
+   "id": "kuliner-timur",
+   "judul": "Stand Kuliner Timur",
+   "kategori": "Kuliner",
+   "posisi": [
+    -0.5,
+    2,
+    26.7
+   ],
+   "jarak": 22,
+   "deskripsi": "Stand makanan berat dan ringan, deretan timur."
+  },
+  {
+   "id": "backstage-vip",
+   "judul": "Backstage Panitia VIP",
+   "kategori": "Acara",
+   "posisi": [
+    -31.6,
+    3,
+    -19.8
+   ],
+   "jarak": 18,
+   "deskripsi": "Stand backstage panitia area VIP."
+  },
+  {
+   "id": "backstage-panitia",
+   "judul": "Backstage Panitia",
+   "kategori": "Acara",
+   "posisi": [
+    0.0,
+    3,
+    -24.1
+   ],
+   "jarak": 20,
+   "deskripsi": "Stand backstage panitia di sisi panggung."
+  },
+  {
+   "id": "crew",
+   "judul": "Stand Sarnafil Crew",
+   "kategori": "Acara",
+   "posisi": [
+    -14.5,
+    3,
+    -32.4
+   ],
+   "jarak": 22,
+   "deskripsi": "Stand crew."
+  },
+  {
+   "id": "parkir-barat",
+   "judul": "Parkir Barat",
+   "kategori": "Parkir",
+   "posisi": [
+    -53.3,
+    0,
+    -1.8
+   ],
+   "jarak": 45,
+   "deskripsi": "Area parkir sisi barat."
+  },
+  {
+   "id": "parkir-timur-selatan",
+   "judul": "Parkir Timur (Selatan)",
+   "kategori": "Parkir",
+   "posisi": [
+    32.0,
+    0,
+    13.9
+   ],
+   "jarak": 38,
+   "deskripsi": "Area parkir sisi timur bagian selatan."
+  },
+  {
+   "id": "parkir-timur-utara",
+   "judul": "Parkir Timur (Utara)",
+   "kategori": "Parkir",
+   "posisi": [
+    32.0,
+    0,
+    -19.5
+   ],
+   "jarak": 38,
+   "deskripsi": "Area parkir sisi timur bagian utara."
+  },
+  {
+   "id": "area-vip",
+   "judul": "Area VIP",
+   "kategori": "Area",
+   "posisi": [
+    -27.0,
+    2,
+    -13.3
+   ],
+   "jarak": 55,
+   "deskripsi": "Area VIP di depan panggung, dekat Gerbang VIP.",
+   "zona": {
+    "warna": "#ffd23f",
+    "poligon": [
+     [
+      -35,
+      -10.9
+     ],
+     [
+      5.5,
+      -10.9
+     ],
+     [
+      5.5,
+      -16.0
+     ],
+     [
+      -7.7,
+      -16.0
+     ],
+     [
+      -7.7,
+      -13.3
+     ],
+     [
+      -21.5,
+      -13.3
+     ],
+     [
+      -21.5,
+      -16.0
+     ],
+     [
+      -35,
+      -16.0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "area-festival",
+   "judul": "Area Festival",
+   "kategori": "Area",
+   "posisi": [
+    -13.8,
+    2,
+    4.0
+   ],
+   "jarak": 55,
+   "deskripsi": "Area penonton festival, di sekitar FOH dan di depan damkar tengah.",
+   "zona": {
+    "warna": "#ff4d8d",
+    "poligon": [
+     [
+      -35,
+      -10.2
+     ],
+     [
+      5.5,
+      -10.2
+     ],
+     [
+      5.5,
+      7.0
+     ],
+     [
+      -35,
+      7.0
+     ]
+    ]
+   }
+  }
+ ]
+}
