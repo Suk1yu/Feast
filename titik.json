@@ -370,7 +370,7 @@
    "penanda": "ekor",
    "deskripsi": "Area VIP di depan panggung, dekat Gerbang VIP.",
    "zona": {
-    "warna": "#ffd23f",
+    "warna": "#2f7bff",
     "poligon": [
      [
       -35,
@@ -420,7 +420,7 @@
    "penanda": "ekor",
    "deskripsi": "Area penonton festival, di sekitar FOH dan di depan damkar tengah.",
    "zona": {
-    "warna": "#ff4d8d",
+    "warna": "#ff3b30",
     "poligon": [
      [
       -35,

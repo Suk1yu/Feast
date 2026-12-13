@@ -97,18 +97,119 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 #m .pin.bl i{background-image:url(models/titik_bulat.webp)}
 @keyframes sprglow{0%,100%{opacity:.8}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#m .pin.tl i,#m .pin.bl i{animation:none;opacity:.95}}
+/* v3: kartu info kaca putih, tombol waktu di kiri bawah, kartu di tengah sisi kanan */
+#tm{top:auto;right:auto;left:8px;bottom:max(8px,env(safe-area-inset-bottom))}
+#sheet{top:50%;right:10px;width:min(320px,66vw);transform:translate(130%,-50%)}
+#sheet.on{transform:translate(0,-50%)}
+#sheet.dc{--ink:#1a1c24;--ink2:rgba(26,28,36,.76);--gl:#d93fc9;color:var(--ink);border:1.5px solid rgba(255,255,255,.96);border-radius:28px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 rgba(236,102,196,.38),inset 0 0 26px rgba(255,255,255,.6),0 18px 42px rgba(10,14,32,.32),0 2px 8px rgba(10,14,32,.16)}
+[data-q=rendah] #sheet.dc{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.96)}
+#sheet .sb{padding:20px 20px 18px;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+#sheet .dh{align-items:flex-start;gap:12px}
+#sheet .dh>div{display:flex;flex-direction:column}
+#sheet .ic{display:grid;place-items:center;width:44px;height:44px;margin:0;border:1.5px solid var(--gl);border-radius:50%;background:rgba(217,63,201,.06)}
+#sheet .ic svg{width:22px;height:22px;stroke:var(--gl);stroke-width:1.7}
+#sheet .dh small{order:-1;margin:0 0 7px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;line-height:1.2;color:rgba(26,28,36,.5)}
+#sheet .dh h2{font-size:17px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.28;color:var(--ink)}
+#sheet .dl{height:1px;margin:16px 0 14px;background:rgba(26,28,36,.1)}
+#sheet #sd{font-size:13.5px;line-height:1.6;font-weight:500;color:var(--ink2)}
+#sheet .hint{color:rgba(26,28,36,.5);font-weight:600}
+#sheet .hint i{background:var(--gl)}
+
+/* v6: kartu biru-putih kaca, balon putih bening, loading blur putih, ukuran HP */
+#sheet{width:min(300px,66vw);height:0;pointer-events:none;background:none;border:0;box-shadow:none}
+.cd{--ink2:#2c4066;position:absolute;left:0;top:0;width:100%;padding:14px 16px 15px;color:#12264a;text-shadow:none;border-radius:10px;border:1.5px solid rgba(255,255,255,.9);background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(224,236,255,.7) 55%,rgba(150,188,250,.58));-webkit-backdrop-filter:blur(9px) saturate(1.2);backdrop-filter:blur(9px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 28px rgba(18,38,74,.28);touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform,opacity;visibility:hidden;opacity:0}
+[data-q=rendah] .cd{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(228,238,255,.8) 55%,rgba(160,194,250,.7))}
+.ch{display:flex;align-items:center;gap:8px}
+#sheet .cd .ic{display:grid;place-items:center;flex:none;width:30px;height:30px;margin:0;border:1.2px solid rgba(27,63,143,.55);border-radius:50%;background:rgba(255,255,255,.65)}
+#sheet .cd .ic svg{width:17px;height:17px;stroke:#1b3f8f;stroke-width:1.8}
+.ch small{flex:1;min-width:0;font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#2b4f9e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch em{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.08em;color:#12264a;opacity:.6;font-variant-numeric:tabular-nums}
+.cd h2{margin:10px 0 0;font-size:17px;font-weight:800;line-height:1.2;letter-spacing:.005em;color:#0f2347}
+.cd .cx{margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(18,38,74,.16);font-size:12.5px;line-height:1.5;font-weight:500;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.pk{width:0;height:0;transform:scale(.3);opacity:0;pointer-events:none;touch-action:none;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .2s}
+.pk::before,.pk::after{display:none}
+.pk.o{transform:none;opacity:1;pointer-events:auto}
+.pk .e{fill:none;stroke:rgba(255,255,255,.5);stroke-width:60;stroke-linecap:round}
+.pk .f{fill:none;stroke:rgba(30,20,60,.55);stroke-width:58;stroke-linecap:round}
+.it{position:absolute;left:0;top:0;width:48px;height:48px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#1b3f8f;transition:background .2s,color .2s;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.it svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tp .it svg,#tp .it svg *{stroke:currentColor!important;fill:none!important}
+.it.on{background:#1b3f8f;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+#wl{position:fixed;left:0;right:0;top:0;bottom:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .4s;background:rgba(255,255,255,.36);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#wl.on{opacity:1}
+[data-q=rendah] #wl{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.6)}
+#load{z-index:7}
+#load img{filter:drop-shadow(0 6px 14px rgba(18,38,74,.25))}
+#ct{position:fixed;right:10px;bottom:max(10px,env(safe-area-inset-bottom));width:84px;height:auto;z-index:8;opacity:0;pointer-events:none;transition:opacity .35s;filter:drop-shadow(0 6px 12px rgba(18,38,74,.3))}
+#ct.on{opacity:1}
+.bb{--bb:rgba(255,255,255,.58);position:fixed;z-index:10;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.3),opacity .25s;color:#14264a;font-weight:700;font-size:13px;line-height:1.2;padding:8px 14px;border-radius:16px;white-space:nowrap;max-width:76vw;pointer-events:none;background:var(--bb);border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 6px 16px rgba(18,38,74,.22);text-shadow:0 0 6px rgba(255,255,255,.7)}
+[data-q=rendah] .bb{--bb:rgba(255,255,255,.88)}
+[data-q=sedang] .bb,[data-q=tinggi] .bb{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.bb i{position:absolute;left:50%;top:50%;width:9px;height:12px;background:var(--bb);clip-path:polygon(0 0,100% 50%,0 100%)}
+.bb.in{transform:translate(-50%,-50%);opacity:1}
+@media(prefers-reduced-motion:reduce){.pk,.bb{transition:none}}
+/* v7: balon satu bentuk dengan ekor, bar loading, kartu blur */
+.bb{background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-q=sedang] .bb,[data-q=tinggi] .bb{-webkit-backdrop-filter:none;backdrop-filter:none}
+.bb svg{position:absolute;overflow:visible;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(18,38,74,.2))}
+.bb path{fill:var(--bb);stroke:rgba(255,255,255,.95);stroke-width:1.2;stroke-linejoin:round}
+.bb span{position:relative}
+.cd h2,.cd .cx,.ch small{text-shadow:0 0 6px rgba(255,255,255,.6)}
+@property --p{syntax:'<percentage>';inherits:true;initial-value:0%}
+#load{transition:--p .3s}
+#load img{margin:0 auto}
+#load::after{display:block;content:'';width:min(150px,46vw);height:8px;margin:12px auto 0;border-radius:99px;background:linear-gradient(90deg,#1b3f8f var(--p,0%),rgba(27,63,143,.2) var(--p,0%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 2px 8px rgba(18,38,74,.2)}
+/* v8: aksen kategori, kerudung kartu jauh, penataan teks */
+.cd{--ac:#2f6bff;padding-left:18px;box-shadow:inset 4px 0 0 var(--ac),inset 0 1px 0 rgba(255,255,255,.9),0 12px 28px rgba(18,38,74,.28)}
+.cd::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;background:rgba(238,244,255,.86);opacity:var(--v,0);pointer-events:none}
+#sheet .cd .ic{border-color:var(--ac)}
+#sheet .cd .ic svg{stroke:var(--ac)}
+.ch small{color:var(--ac)}
+.cd h2{font-size:18px;letter-spacing:.01em}
+.cd .cx{font-size:13px}
+/* v9: pilihan grafik/waktu dengan keterangan, kartu lebih terbaca, loading lebih halus */
+.cd h2,.cd .cx,.ch small{text-shadow:none}
+.pk .f{stroke:rgba(16,36,82,.6);stroke-width:62}
+.pk .e{stroke:rgba(255,255,255,.55);stroke-width:64}
+.it{background:rgba(255,255,255,.96);color:#1b3f8f;box-shadow:0 2px 6px rgba(10,24,60,.28)}
+.it svg{width:26px;height:26px}
+.it.on{background:linear-gradient(135deg,#4a86ff,#1f4fd0);color:#fff;box-shadow:0 0 0 2.5px #fff,0 4px 12px rgba(31,79,208,.55)}
+.pcap{position:absolute;left:0;top:0;display:flex;gap:6px;align-items:baseline;white-space:nowrap;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.93);color:#14264a;box-shadow:0 3px 10px rgba(10,24,60,.25);pointer-events:none}
+.pcap b{font-size:12.5px}
+.pcap small{font-size:10.5px;font-weight:600;opacity:.65}
+.pcap small:empty{display:none}
+/* ukuran khusus HP (layar sempit atau landscape pendek) */
+@media(max-width:600px),(max-height:480px){
+#logo{height:50px}
+#lg{left:6px;top:max(6px,env(safe-area-inset-top))}
+#tm{width:36px;height:36px;left:6px;bottom:max(6px,env(safe-area-inset-bottom))}
+#tm svg{width:24px;height:24px}
+#sheet{width:min(228px,58vw);right:8px}
+.cd{padding:11px 13px 12px;border-radius:8px}
+#sheet .cd .ic{width:26px;height:26px}
+#sheet .cd .ic svg{width:15px;height:15px}
+.ch small,.ch em{font-size:9.5px}
+.cd h2{margin:8px 0 0;font-size:15px}
+.cd .cx{margin-top:6px;padding-top:6px;font-size:11.5px;line-height:1.45;-webkit-line-clamp:3}
+#load img{width:100px}
+#ct{width:54px;right:8px}
+.it{width:38px;height:38px}.it svg{width:19px;height:19px}
+.pk .e{stroke-width:48}.pk .f{stroke-width:46}
+.bb{font-size:11.5px;padding:6px 11px;border-radius:14px}
+}
+@media(max-width:600px),(max-height:480px){#load::after{width:min(110px,40vw);height:7px;margin-top:10px}}
+@media(max-width:600px),(max-height:480px){.cd{padding-left:16px}.cd h2{font-size:16px}.cd .cx{font-size:12px}}
+@media(max-width:600px),(max-height:480px){.it{width:42px;height:42px}.it svg{width:24px;height:24px}.pk .e{stroke-width:54}.pk .f{stroke-width:52}.pcap{padding:4px 10px}.pcap b{font-size:11.5px}}
 </style><link rel="preload" as="image" href="3d-cat.gif">
 </head><body>
 <div id="sky"><i class="pagi" data-t="pagi"></i><i class="siang on" data-t="siang"></i><i class="malam" data-t="malam"></i></div>
 <div id="bk" class="on"></div>
 <button id="lg" aria-label="Atur grafik"><img id="logo" src="logo.webp" alt="RM Megafest" width="102" height="86"></button>
 <button id="tm" aria-label="Pilih waktu"><span id="tmi"></span></button>
-<div id="nt" class="dc" role="status"><div class="dh"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><div><h2>Atur grafik</h2><small>Klik logo untuk memilih kualitas tampilan</small></div></div></div>
-<div id="tp" class="pk" hidden><div id="tpw" class="pkw"><div class="sp"></div><div class="ti" data-t="pagi">PAGI</div><div class="ti" data-t="siang">SIANG</div><div class="ti" data-t="malam">MALAM</div><div class="sp"></div></div></div>
-<div id="gp" class="pk" hidden><div id="gpw" class="pkw"><div class="sp"></div><div class="ti">OTOMATIS</div><div class="ti">RENDAH</div><div class="ti">SEDANG</div><div class="ti">TINGGI</div><div class="sp"></div></div></div>
+<div id="tp" class="pk" hidden></div><div id="gp" class="pk" hidden></div>
 <div id="m" class="ld"></div><div id="load" role="status" aria-label="Memuat denah"><img src="3d-cat.gif" alt="" width="170" height="114" decoding="async"><b id="pct" hidden>0%</b></div>
-<div id="msg" class="dc" hidden></div><div id="toast"></div>
-<aside id="sheet" class="dc"><div class="sb"><div class="dh"><span class="ic" id="sic"></span><div><h2 id="sj"></h2><small id="sk"></small></div></div><div class="dl"></div><p id="sd"></p><p class="hint"><i></i>Ketuk di mana saja untuk kembali</p></div></aside>
+<div id="wl"></div><img id="ct" src="3d-cat.gif" alt="" width="84" height="56" decoding="async"><div id="msg" class="dc" hidden></div><div id="toast"></div>
+<aside id="sheet" aria-label="Detail titik"></aside>
 <div id="list" hidden></div>
 <div id="old" hidden style="position:fixed;inset:0;z-index:99;background:#fff;color:#000;padding:24px">Browser kamu terlalu lama untuk peta 3D ini. Perbarui Chrome atau Android System WebView lewat Play Store.</div>
 <script>if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('old').hidden=false</script>
