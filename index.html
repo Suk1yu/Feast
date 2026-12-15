@@ -200,6 +200,35 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 @media(max-width:600px),(max-height:480px){#load::after{width:min(110px,40vw);height:7px;margin-top:10px}}
 @media(max-width:600px),(max-height:480px){.cd{padding-left:16px}.cd h2{font-size:16px}.cd .cx{font-size:12px}}
 @media(max-width:600px),(max-height:480px){.it{width:42px;height:42px}.it svg{width:24px;height:24px}.pk .e{stroke-width:54}.pk .f{stroke-width:52}.pcap{padding:4px 10px}.pcap b{font-size:11.5px}}
+/* v10: loading logo partikel (latar gelap radial, bar emas), menggantikan loading kucing */
+#load{position:fixed;left:0;top:0;right:0;bottom:0;transform:none;z-index:30;width:auto;max-width:none;min-width:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;text-align:left;background:radial-gradient(circle at 50% 45%,#3b3b3b 0%,#1b1b1b 70%);opacity:1;transition:opacity .75s ease;overflow:hidden}
+#load[hidden]{display:none}
+#load::after{display:none}
+#load.hide{opacity:0;pointer-events:none}
+#lc{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+#lh{position:absolute;left:0;right:0;bottom:max(3%,env(safe-area-inset-bottom));padding:0 16px;text-align:center;font-size:12px;font-weight:500;color:rgba(255,255,255,.4);pointer-events:none}
+/* v11: ukuran HP (pemilih lebih kecil, logo lebih besar); lapisan loading lama dimatikan */
+#wl{display:none!important}
+#load::after{display:none!important}
+@media(max-width:600px),(max-height:480px){
+#logo{height:60px!important}
+#tm{width:34px!important;height:34px!important}
+#tm svg{width:22px!important;height:22px!important}
+.it{width:36px!important;height:36px!important}
+.it svg{width:20px!important;height:20px!important}
+.pk .e{stroke-width:46!important}.pk .f{stroke-width:44!important}
+.pcap{padding:3px 9px!important}.pcap b{font-size:11px!important}.pcap small{font-size:9.5px!important}
+}
+/* v11: gradasi latar kartu ikut warna aksen (garis kiri); peramban lama tanpa color-mix tetap pakai gradasi biru */
+@supports (color:color-mix(in srgb,red,blue)){
+.cd{background:linear-gradient(135deg,rgba(255,255,255,0) 25%,color-mix(in srgb,var(--ac) 22%,transparent)),linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,255,255,.72))}
+[data-q=rendah] .cd{background:linear-gradient(135deg,rgba(255,255,255,0) 25%,color-mix(in srgb,var(--ac) 26%,transparent)),linear-gradient(135deg,rgba(255,255,255,.93),rgba(255,255,255,.84))}
+.cd::after{background:color-mix(in srgb,color-mix(in srgb,var(--ac) 12%,#fff) 88%,transparent)}
+}
+/* warna aksen sangat terang (putih/kuning muda): teks dan ikon kartu pakai abu-biru supaya tetap terbaca */
+.ch small{color:var(--tc,var(--ac))}
+#sheet .cd .ic{border-color:var(--tc,var(--ac))}
+#sheet .cd .ic svg{stroke:var(--tc,var(--ac))}
 </style><link rel="preload" as="image" href="3d-cat.gif">
 </head><body>
 <div id="sky"><i class="pagi" data-t="pagi"></i><i class="siang on" data-t="siang"></i><i class="malam" data-t="malam"></i></div>
@@ -207,10 +236,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 <button id="lg" aria-label="Atur grafik"><img id="logo" src="logo.webp" alt="RM Megafest" width="102" height="86"></button>
 <button id="tm" aria-label="Pilih waktu"><span id="tmi"></span></button>
 <div id="tp" class="pk" hidden></div><div id="gp" class="pk" hidden></div>
-<div id="m" class="ld"></div><div id="load" role="status" aria-label="Memuat denah"><img src="3d-cat.gif" alt="" width="170" height="114" decoding="async"><b id="pct" hidden>0%</b></div>
+<div id="m" class="ld"></div><div id="load" role="status" aria-label="Memuat denah"><canvas id="lc"></canvas></div>
 <div id="wl"></div><img id="ct" src="3d-cat.gif" alt="" width="84" height="56" decoding="async"><div id="msg" class="dc" hidden></div><div id="toast"></div>
 <aside id="sheet" aria-label="Detail titik"></aside>
 <div id="list" hidden></div>
 <div id="old" hidden style="position:fixed;inset:0;z-index:99;background:#fff;color:#000;padding:24px">Browser kamu terlalu lama untuk peta 3D ini. Perbarui Chrome atau Android System WebView lewat Play Store.</div>
 <script>if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('old').hidden=false</script>
+<script defer src="loader.js"></script>
 <script type="module" src="./app.js"></script></body></html>

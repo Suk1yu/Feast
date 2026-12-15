@@ -61,3 +61,7 @@ Mode Otomatis memilih Rendah untuk GPU Adreno 3xx-5xx (termasuk Snapdragon 439).
 ## Revisi UI v9
 - Pilihan grafik/waktu: posisi opsi tetap sepanjang lengkung sabit (semua terlihat), geser di lengkung untuk memilih, ada keterangan di sebelah opsi terpilih; band navy kaca, chip putih, terpilih biru.
 - Latar loading blur lebih halus; kartu info blur lebih halus dengan latar lebih pekat dan tanpa bayangan teks.
+
+## Revisi UI v11
+- Layar loading: hanya persen di bawah logo (bar, label MEMUAT DENAH, teks petunjuk partikel dihapus).
+- Ukuran khusus HP: pemilih grafik dan waktu lebih kecil, logo HP 60px.

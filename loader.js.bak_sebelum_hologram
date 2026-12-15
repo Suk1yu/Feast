@@ -1,0 +1,409 @@
+/* Loading screen RM Megafest: logo partikel 3D (bisa diputar dan di-zoom) + bar emas.
+   API: RMLoader.start() | setProgress(0..1) | finish(callback) | hideNow() | state()
+   Kontrol seperti denah: seret = putar, scroll / cubit = zoom, klik kanan atau dua jari = geser, klik 2x = reset. */
+(function () {
+  'use strict';
+  var root = document.getElementById('load'), cv = document.getElementById('lc'), hint = document.getElementById('lh');
+  if (!root || !cv || !cv.getContext) {
+    window.RMLoader = {
+      start: function () { if (root) root.hidden = false; },
+      setProgress: function () {},
+      finish: function (cb) { if (root) root.hidden = true; if (cb) cb(); },
+      hideNow: function () { if (root) root.hidden = true; },
+      state: function () { return null; }
+    };
+    return;
+  }
+  var ctx = cv.getContext('2d');
+  var rcv = document.createElement('canvas'), rctx = rcv.getContext('2d');
+  rcv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;-webkit-filter:blur(.8px);filter:blur(.8px);opacity:.9';
+  root.appendChild(rcv);
+  var LOGO_SRC = 'logo_loading.webp', MOUSE_R = 80, GOLD = '#f5c400', ZMIN = 0.5, ZMAX = 4, PITCH_MAX = 1.4;
+  var CELL = 20, DOT = 12, KDOT = 1.13 * CELL / DOT;    /* atlas titik bulat: sel 20px, bulatan 12px */
+  var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  var lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  var W = 0, H = 0, dpr = 1, parts = [], groups = [], bar = {x0: 0, w: 0, y: 0}, sb = 1, atlas = null, dotMode = 0, capScale = 1, dts = [];
+  var lay = {cx: 0, cy: 0, D: 1000, T: 30};
+  var progress = 0, shown = 0, finished = false, active = false, fading = false, holdSet = false;
+  var raf = 0, last = 0, t0 = 0, tStart = 0, finAt = 0, nFrames = 0, accDt = 0, thinned = false;
+  var timers = [], onDone = null, rt = 0;
+  var mouse = {x: -9999, y: -9999, touch: false};
+  var view = {yaw: 0, pitch: 0, zoom: 1, px: 0, py: 0}, goal = {yaw: 0, pitch: 0, zoom: 1, px: 0, py: 0};
+  var coast = {yaw: 0, pitch: 0}, lastAct = 0, autoK = 0, dragging = false, ptrs = {}, nPtr = 0, pinch = null, tap = null;
+  var img = new Image(), imgOk = false;
+  img.onload = function () { imgOk = true; if (active) resize(); };
+  img.src = LOGO_SRC;
+  if (hint) hint.textContent = coarse ? 'Geser putar · cubit zoom · ketuk 2x reset' : 'Seret untuk memutar · scroll untuk zoom · klik 2x untuk reset';
+  cv.style.cursor = 'grab';
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.5 : 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingQuality = 'medium';
+    build();
+  }
+
+  /* jarak tiap piksel opak ke tepi (chamfer 3-4), dipakai untuk menggembungkan logo jadi 3D */
+  function edgeDist(mask, w, h) {
+    var INF = 30000, d = new Float32Array(w * h), i, x, y, v;
+    for (i = 0; i < d.length; i++) d[i] = mask[i] ? INF : 0;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x; if (!d[i]) continue; v = d[i];
+      v = Math.min(v, x > 0 ? d[i - 1] + 3 : 3);
+      v = Math.min(v, y > 0 ? d[i - w] + 3 : 3);
+      v = Math.min(v, x > 0 && y > 0 ? d[i - w - 1] + 4 : 4);
+      v = Math.min(v, x < w - 1 && y > 0 ? d[i - w + 1] + 4 : 4);
+      d[i] = v;
+    }
+    for (y = h - 1; y >= 0; y--) for (x = w - 1; x >= 0; x--) {
+      i = y * w + x; if (!d[i]) continue; v = d[i];
+      v = Math.min(v, x < w - 1 ? d[i + 1] + 3 : 3);
+      v = Math.min(v, y < h - 1 ? d[i + w] + 3 : 3);
+      v = Math.min(v, x < w - 1 && y < h - 1 ? d[i + w + 1] + 4 : 4);
+      v = Math.min(v, x > 0 && y < h - 1 ? d[i + w - 1] + 4 : 4);
+      d[i] = v;
+    }
+    return d;
+  }
+
+  /* titik diambil dari piksel logo yang tidak transparan; tiap titik jatuh di permukaan depan atau belakang
+     logo yang digembungkan, warna asli disimpan (dikelompokkan per warna) */
+  function build() {
+    var now = performance.now();
+    var wasSettled = parts.length > 0 && now - t0 > 4200;
+    var gap = Math.max(40, Math.min(H * 0.06, 56)), bw = Math.min(320, W * 0.66);
+    var w = 0, h = 0;
+    if (imgOk) {
+      var s = Math.min(Math.min(W * 0.8, 640) / img.naturalWidth, (H * 0.5) / img.naturalHeight);
+      w = Math.round(img.naturalWidth * s); h = Math.round(img.naturalHeight * s);
+    }
+    var oy = Math.max(12, H * 0.47 - (h + 26 + 2 * ringR()) / 2), ox = (W - w) / 2;
+    bar.w = bw; bar.x0 = (W - bw) / 2; bar.y = oy + h + gap; bar.top = oy + h;
+    lay.cx = ox + w / 2; lay.cy = oy + h / 2;
+    var rb = 2 * (ringR() + 8);
+    rcv.width = Math.round(rb * dpr); rcv.height = Math.round(rb * dpr); rcv.style.width = rb + 'px'; rcv.style.height = rb + 'px';
+    rcv.style.left = Math.round(W / 2 - rb / 2) + 'px'; rcv.style.top = Math.round(bar.top + 22 + ringR() - rb / 2) + 'px';
+    rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    parts = []; groups = []; thinned = capScale < 1; sb = capScale < 1 ? 1.3 : 1;
+    t0 = now;
+    if (!imgOk || w < 4 || h < 4) return;
+    var R = Math.max(w, h) * 0.075, base = 2;       /* R = kedalaman gembung maksimum (px) */
+    lay.T = base + R; lay.D = Math.max(w, h) * 2.8;
+    var off = document.createElement('canvas'); off.width = w; off.height = h;
+    var c = off.getContext('2d', {willReadFrequently: true});
+    c.drawImage(img, 0, 0, w, h);
+    var d = c.getImageData(0, 0, w, h).data, idx = [], mask = new Uint8Array(w * h), i;
+    for (i = 0; i < d.length; i += 4) if (d[i + 3] > 60) { idx.push(i); mask[i >> 2] = 1; }
+    var dist = edgeDist(mask, w, h);
+    /* di HP titik dibuat jauh lebih rapat supaya logo jelas; di desktop secukupnya */
+    var mob = coarse || W < 600;
+    var cap = mob ? 3800 : (lowEnd ? 3200 : 5500);
+    var n = Math.round(Math.min(cap, idx.length * (mob ? 1.0 : 0.55)) * capScale), map = {}, big = Math.max(W, H);
+    for (var k = 0; k < n; k++) {
+      var j = idx[(Math.random() * idx.length) | 0], q = (j / 4) | 0;
+      var r5 = d[j] >> 3, g5 = d[j + 1] >> 3, b5 = d[j + 2] >> 3, key = (r5 << 10) | (g5 << 5) | b5;
+      var grp = map[key];
+      if (!grp) { grp = map[key] = {col: mute(r5 * 8 + 4, g5 * 8 + 4, b5 * 8 + 4), ax: 0, ay: 0, list: []}; groups.push(grp); }
+      var dd = Math.max(0, dist[q] / 3 - 0.5), zz = base + (dd < R ? Math.sqrt(dd * (2 * R - dd)) : R);
+      var side = Math.random() < 0.5 ? -1 : 1;     /* -1 = menghadap kamera */
+      var a1 = Math.random() * 6.2832, a2 = Math.acos(2 * Math.random() - 1), rad = (0.35 + Math.random() * 0.65) * big * 0.6;
+      var p = {
+        hx: (q % w) - w / 2 + Math.random() - 0.5, hy: ((q / w) | 0) - h / 2 + Math.random() - 0.5, hz: side * zz + (Math.random() - 0.5) * 1.2,
+        sx: Math.cos(a1) * Math.sin(a2) * rad, sy: Math.sin(a1) * Math.sin(a2) * rad, sz: Math.cos(a2) * rad,
+        dx: 0, dy: 0, vx: 0, vy: 0,
+        delay: Math.random() * 900, dur: 1400 + Math.random() * 900,
+        ph: Math.random() * 6.283, amp: 0.3 + Math.random() * 0.4,
+        ay: 1.5 + Math.random() * 2.5, sp: 0.6 + Math.random() * 0.6,
+        cx: 0, cy: 0, z: 0, sh: 1, sz2: 1, a: 0, r: Math.random() * 1.1 + 0.8, gone: false
+      };
+      parts.push(p); grp.list.push(p);
+    }
+    makeAtlas();
+    if (wasSettled) t0 = now - 5000;
+  }
+
+  /* warna logo dibuat lebih kalem: sedikit dikurangi kejenuhannya dan dikurangi terangnya */
+  var MUTE_DS = 0.4, MUTE_K = 0.68, MUTE_MID = 105, MUTE_SC = 1;   /* kurangi warna, padatkan terang-gelap ke tengah, redupkan */
+  function mute(r, g, b) {
+    var l = 0.3 * r + 0.59 * g + 0.11 * b;
+    function f(v) { v = v + (l - v) * MUTE_DS; v = (MUTE_MID + (v - MUTE_MID) * MUTE_K) * MUTE_SC; return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
+    return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
+  }
+
+  /* satu kanvas kecil berisi bulatan tiap warna (sel 0 = putih); titik digambar dengan drawImage dari sini
+     supaya bulat tapi tetap ringan (dikelompokkan, tidak perlu path per titik) */
+  function makeAtlas() {
+    var cols = 12, total = groups.length + 1, rows = Math.ceil(total / cols), i, g, cx, cy;
+    atlas = document.createElement('canvas'); atlas.width = cols * CELL; atlas.height = rows * CELL;
+    var a = atlas.getContext('2d');
+    for (i = 0; i < total; i++) {
+      cx = (i % cols) * CELL + CELL / 2; cy = ((i / cols) | 0) * CELL + CELL / 2;
+      a.fillStyle = i === 0 ? '#fff' : groups[i - 1].col;
+      a.beginPath(); a.arc(cx, cy, DOT / 2, 0, 6.2832); a.fill();
+      if (i > 0) { g = groups[i - 1]; g.ax = cx - CELL / 2; g.ay = cy - CELL / 2; }
+    }
+  }
+
+  /* kalau perangkat lambat: buang separuh titik, ukuran titik diperbesar sedikit */
+  function thin() {
+    var k = 0;
+    parts = parts.filter(function (p) { if ((k++ & 1) === 0) return true; p.gone = true; return false; });
+    for (var i = 0; i < groups.length; i++) groups[i].list = groups[i].list.filter(function (p) { return !p.gone; });
+    sb = 1.3; thinned = true; capScale = 0.5;
+  }
+
+  /* titik ringan (dipakai di perangkat lambat): salib persegi terpotong sudutnya, terlihat membulat pada ukuran kecil */
+  function dotX(x, y, sz) {
+    var q = sz * 1.09, a = q * 0.6;
+    ctx.beginPath(); ctx.rect(x - a / 2, y - q / 2, a, q); ctx.rect(x - q / 2, y - a / 2, q, a); ctx.fill();
+  }
+  function diamond(x, y, r) {
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
+  }
+  function hline(a, b, y) { ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); }
+
+  /* indikator persen gaya HUD: lingkaran tipis berisi angka; di luarnya ruas-ruas busur muncul satu per satu,
+     memanjang dan menebal seiring progres, lalu menyatu jadi cincin penuh di 100% */
+  var RING_N = 14, ring = null;
+  function ringR() { return W < 600 ? 27 : 32; }
+  function ringInit() {
+    var seed = 7, i, o = [];
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (i = 0; i < RING_N; i++) o.push({thr: 0.04 + ((i * 5) % RING_N) / RING_N * 0.78 + (rnd() - 0.5) * 0.04, jit: (rnd() - 0.5) * 0.3, lmax: 0.42 + rnd() * 0.4, tm: 0.75 + rnd() * 0.6, ro: (rnd() - 0.5) * 3});
+    return o;
+  }
+  function drawBar(now) {
+    if (!ring) ring = ringInit();
+    var c = rctx, p = Math.min(1, shown), R = ringR(), k = R / 40, r0 = R * 0.78, cx = R + 8, cy = R + 8;
+    var span = 6.2832 / RING_N, rot = reduce ? 0 : now / 3200, mg = clamp((p - 0.66) / 0.34, 0, 1);
+    var i, o, g, len, th, rr, a0, s, fs, cw, pw, tot, x, j;
+    c.clearRect(0, 0, 2 * cx, 2 * cy);
+    c.globalAlpha = 1; c.lineCap = 'butt'; c.strokeStyle = 'rgba(255,255,255,.93)';
+    c.lineWidth = Math.max(1.4, 2 * k); c.beginPath(); c.arc(cx, cy, r0, 0, 6.2832); c.stroke();
+    for (i = 0; i < RING_N; i++) {
+      o = ring[i]; if (p < o.thr) continue;
+      g = clamp((p - o.thr) / 0.28, 0, 1); g = g * g * (3 - 2 * g);
+      len = span * (0.1 + (o.lmax - 0.1) * g); len += (span * 1.04 - len) * mg;
+      th = (1.2 + 2.2 * Math.pow(p, 1.1)) * k * (1 + (o.tm - 1) * (1 - mg));
+      rr = r0 + 2.8 * k + th / 2 + o.ro * 0.5 * k * (1 - mg);
+      a0 = rot + (i + o.jit * (1 - mg)) * span - len / 2;
+      c.lineWidth = th; c.beginPath(); c.arc(cx, cy, rr, a0, a0 + len); c.stroke();
+    }
+    /* angka di tengah: huruf tebal dipepatkan (mirip font condensed), tiap digit di sel tetap */
+    s = String(Math.round(p * 100)); fs = Math.round(r0 * 0.72);
+    c.save(); c.translate(cx, cy + fs * 0.36); c.scale(0.78, 1);
+    c.font = '800 ' + fs + 'px ' + FONT; c.textBaseline = 'alphabetic'; c.fillStyle = 'rgba(255,255,255,.95)';
+    cw = c.measureText('0').width; pw = c.measureText('%').width; tot = cw * s.length + pw; x = -tot / 2;
+    c.textAlign = 'center';
+    for (j = 0; j < s.length; j++) c.fillText(s.charAt(j), x + cw * (j + 0.5), 0);
+    c.textAlign = 'left'; c.fillText('%', x + cw * s.length, 0);
+    c.restore();
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var dt = last ? Math.min(now - last, 100) : 16; last = now;
+    var f16 = dt / 16.7;
+    nFrames++;
+    /* ukur kelancaran (median, kebal terhadap kedutan sesaat): lambat -> titik bulat diganti bentuk ringan,
+       masih lambat -> jumlah titik dikurangi */
+    if ((nFrames > 30 && nFrames <= 110) || (nFrames > 140 && nFrames <= 220)) dts.push(dt);
+    if (nFrames === 110 || nFrames === 220) {
+      dts.sort(function (a, b) { return a - b; }); var md = dts[dts.length >> 1] || 0; dts = [];
+      if (nFrames === 110 && dotMode === 0 && md > 27) dotMode = 1;
+      else if (nFrames === 220 && !thinned && md > 40) thin();
+    }
+
+    /* progres: ikut nilai asli; kalau belum ada kabar, merayap pelan sampai 30% supaya bar tidak diam */
+    var soft = finished ? 1 : Math.min(0.3, (1 - Math.exp(-(now - tStart) / 7000)) * 0.3);
+    var tgt = Math.max(progress, soft);
+    shown += (tgt - shown) * (1 - Math.pow(0.93, f16));
+    if (finished && !fading && !holdSet && (shown > 0.985 || now - finAt > 1600)) {
+      holdSet = true; timers.push(setTimeout(fade, 350));
+    }
+
+    /* kamera orbit: lepas jari tetap meluncur sebentar (inersia), diam lama = ayunan pelan */
+    if (!dragging && (coast.yaw || coast.pitch)) {
+      goal.yaw += coast.yaw * f16; goal.pitch = clamp(goal.pitch + coast.pitch * f16, -PITCH_MAX, PITCH_MAX);
+      var dc = Math.pow(0.88, f16); coast.yaw *= dc; coast.pitch *= dc;
+      if (Math.abs(coast.yaw) < 0.00005) coast.yaw = 0;
+      if (Math.abs(coast.pitch) < 0.00005) coast.pitch = 0;
+    }
+    var kk = 1 - Math.pow(0.84, f16);
+    view.yaw += (goal.yaw - view.yaw) * kk; view.pitch += (goal.pitch - view.pitch) * kk;
+    view.zoom += (goal.zoom - view.zoom) * kk; view.px += (goal.px - view.px) * kk; view.py += (goal.py - view.py) * kk;
+    autoK += (((now - lastAct > 2500 && !dragging && !reduce) ? 1 : 0) - autoK) * (1 - Math.pow(0.96, f16));
+    var yaw = view.yaw + Math.sin(now / 1800) * 0.3 * autoK, pitch = view.pitch + Math.sin(now / 2600 + 1) * 0.07 * autoK;
+    var cs = Math.cos(yaw), sn = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var zm = view.zoom, zs = Math.pow(zm, 0.7), D = lay.D, T = lay.T, ox = lay.cx + view.px, oy = lay.cy + view.py;
+    var useMouse = !dragging && !mouse.touch;
+
+    var el = now - t0, i, p, n = parts.length;
+    ctx.clearRect(0, 0, W, H);
+    for (i = 0; i < n; i++) {
+      p = parts[i];
+      var tt = Math.max(0, Math.min(1, (el - p.delay) / p.dur)), e = 1 - Math.pow(1 - tt, 4);
+      var x = p.sx + (p.hx - p.sx) * e, y = p.sy + (p.hy - p.sy) * e, z = p.sz + (p.hz - p.sz) * e;
+      if (!reduce) {
+        var calm = tt * tt, t = now / 1000;
+        x += Math.sin(t * 1.1 + p.ph) * p.amp * calm;
+        y += Math.sin(t * p.sp * 1.6 + p.ph * 1.7) * p.ay * calm;
+      }
+      var x1 = x * cs - z * sn, z1 = x * sn + z * cs;   /* seret ke kanan = sisi depan ikut ke kanan */
+      var y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+      var k = D / Math.max(D * 0.25, D + z2);
+      var X = ox + zm * k * x1, Y = oy + zm * k * y2;
+      if (useMouse) {
+        var mx = X + p.dx - mouse.x, my = Y + p.dy - mouse.y, d2 = mx * mx + my * my;
+        if (d2 < MOUSE_R * MOUSE_R) {
+          var dd = Math.sqrt(d2) || 1, fo = (1 - dd / MOUSE_R) * 1.6;
+          p.vx += mx / dd * fo; p.vy += my / dd * fo;
+        }
+      }
+      p.vx += -p.dx * 0.05; p.vy += -p.dy * 0.05; p.vx *= 0.88; p.vy *= 0.88;
+      p.dx += p.vx; p.dy += p.vy;
+      p.cx = X + p.dx; p.cy = Y + p.dy; p.z = z2;
+      var sh = 0.68 - 0.32 * z2 / T; p.sh = sh < 0.35 ? 0.35 : sh > 1 ? 1 : sh;
+      p.sz2 = p.r * sb * k * zs;
+      p.a = Math.min(1, tt * 2.5 + 0.1);
+    }
+    /* warna asli muncul perlahan seiring progres; sebelum itu titik putih redup.
+       titik sisi belakang digambar dulu, lalu sisi depan, supaya kedalamannya terbaca */
+    var c = shown * shown * (3 - 2 * shown), wa = 0.35 * (1 - c), pass, sz;
+    if (atlas && wa > 0.005) {
+      ctx.fillStyle = '#fff';
+      for (i = 0; i < n; i++) {
+        p = parts[i]; ctx.globalAlpha = wa * p.a * p.sh;
+        if (dotMode === 0) { sz = p.sz2 * KDOT; ctx.drawImage(atlas, 0, 0, CELL, CELL, p.cx - sz / 2, p.cy - sz / 2, sz, sz); }
+        else dotX(p.cx, p.cy, p.sz2);
+      }
+    }
+    if (atlas && c > 0.005) {
+      for (pass = 0; pass < 2; pass++) {
+        for (var gi = 0; gi < groups.length; gi++) {
+          var G = groups[gi], L = G.list;
+          if (dotMode) ctx.fillStyle = G.col;
+          for (i = 0; i < L.length; i++) {
+            p = L[i];
+            if ((p.z >= 0) !== (pass === 0)) continue;
+            ctx.globalAlpha = c * 0.9 * p.a * p.sh;
+            if (dotMode === 0) { sz = p.sz2 * KDOT; ctx.drawImage(atlas, G.ax, G.ay, CELL, CELL, p.cx - sz / 2, p.cy - sz / 2, sz, sz); }
+            else dotX(p.cx, p.cy, p.sz2);
+          }
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    drawBar(now);
+  }
+
+  function loop() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  function fade() {
+    if (fading || !active) return;
+    fading = true; root.classList.add('hide');
+    timers.push(setTimeout(end, 780));
+  }
+  function end() {
+    clearTimers(); stopLoop(); root.hidden = true; active = false; fading = false;
+    parts = []; groups = []; atlas = null; ptrs = {}; nPtr = 0; pinch = null; dragging = false; cv.width = 0; cv.height = 0; rcv.width = 0; rcv.height = 0;
+    var cb = onDone; onDone = null;
+    if (cb) { try { cb(); } catch (e) { console.error(e); } }
+  }
+
+  function resetView() {
+    goal.yaw = Math.round(view.yaw / 6.2832) * 6.2832; goal.pitch = 0; goal.zoom = 1; goal.px = 0; goal.py = 0;
+    coast.yaw = coast.pitch = 0;
+  }
+
+  function start() {
+    if (active && !finished) return;
+    clearTimers(); finished = false; fading = false; holdSet = false; onDone = null; active = true;
+    progress = 0; shown = 0; nFrames = 0; accDt = 0; parts = []; groups = [];
+    view.yaw = view.pitch = view.px = view.py = 0; view.zoom = 1; resetView(); goal.yaw = 0; lastAct = 0; autoK = 0;
+    ptrs = {}; nPtr = 0; pinch = null; dragging = false; cv.style.cursor = 'grab';
+    root.classList.remove('hide'); root.hidden = false; tStart = performance.now();
+    resize(); loop();
+  }
+  function setProgress(v) { if (active && !finished) progress = Math.max(progress, Math.min(1, +v || 0)); }
+  function finish(cb) {
+    if (!active) { if (cb) cb(); return; }
+    if (finished) { if (cb) onDone = cb; return; }
+    finished = true; progress = 1; onDone = cb || null; finAt = performance.now();
+    timers.push(setTimeout(fade, 2800)); /* jaring pengaman kalau animasi macet */
+  }
+  function hideNow() {
+    clearTimers(); stopLoop(); root.hidden = true; active = false; finished = false; fading = false; onDone = null;
+    ptrs = {}; nPtr = 0; pinch = null; dragging = false;
+  }
+
+  /* ---------- kontrol sentuh / mouse ---------- */
+  function startPinch() {
+    var ids = Object.keys(ptrs), a = ptrs[ids[0]], b = ptrs[ids[1]];
+    pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), zoom: goal.zoom, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, px: goal.px, py: goal.py};
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    var now = performance.now();
+    ptrs[e.pointerId] = {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: now, t0: now, btn: e.button};
+    nPtr = Object.keys(ptrs).length; lastAct = now; coast.yaw = coast.pitch = 0;
+    if (nPtr === 2) startPinch();
+    dragging = true; mouse.x = mouse.y = -9999; cv.style.cursor = 'grabbing';
+  });
+  cv.addEventListener('pointermove', function (e) {
+    var p = ptrs[e.pointerId];
+    if (!p) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.touch = e.pointerType === 'touch'; return; }
+    var now = performance.now(), dx = e.clientX - p.x, dy = e.clientY - p.y, dtm = Math.max(1, now - p.t);
+    p.x = e.clientX; p.y = e.clientY; p.t = now; lastAct = now;
+    if (nPtr >= 2 && pinch) {
+      var ids = Object.keys(ptrs), a = ptrs[ids[0]], b = ptrs[ids[1]];
+      var d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      goal.zoom = clamp(pinch.zoom * d / Math.max(10, pinch.d), ZMIN, ZMAX);
+      goal.px = pinch.px + (cx - pinch.cx); goal.py = pinch.py + (cy - pinch.cy);
+    } else if (p.btn === 2 || p.btn === 1) {
+      goal.px += dx; goal.py += dy;
+    } else {
+      var kx = 0.0085, vy = dx * kx, vp = dy * kx;
+      goal.yaw += vy; goal.pitch = clamp(goal.pitch + vp, -PITCH_MAX, PITCH_MAX);
+      coast.yaw = clamp(0.5 * coast.yaw + 0.5 * vy * 16.7 / dtm, -0.05, 0.05); coast.pitch = clamp(0.5 * coast.pitch + 0.5 * vp * 16.7 / dtm, -0.05, 0.05);
+    }
+  });
+  function pend(e) {
+    var p = ptrs[e.pointerId]; if (!p) return;
+    var now = performance.now(), moved = Math.hypot(p.x - p.x0, p.y - p.y0);
+    delete ptrs[e.pointerId]; nPtr = Object.keys(ptrs).length; pinch = null;
+    if (nPtr === 2) startPinch();
+    if (nPtr === 0) { dragging = false; cv.style.cursor = 'grab'; }
+    if (now - p.t > 90) coast.yaw = coast.pitch = 0;      /* berhenti dulu sebelum lepas = tidak meluncur */
+    if (e.type === 'pointerup' && moved < 8 && now - p.t0 < 300) {   /* ketukan; dua kali cepat = reset tampilan */
+      if (tap && now - tap.t < 350 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 28) { resetView(); tap = null; }
+      else tap = {t: now, x: e.clientX, y: e.clientY};
+    }
+  }
+  cv.addEventListener('pointerup', pend); cv.addEventListener('pointercancel', pend);
+  cv.addEventListener('pointerleave', function (e) { if (!ptrs[e.pointerId]) mouse.x = mouse.y = -9999; });
+  cv.addEventListener('wheel', function (e) {
+    e.preventDefault(); lastAct = performance.now();
+    goal.zoom = clamp(goal.zoom * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0016)), ZMIN, ZMAX);
+  }, {passive: false});
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  window.addEventListener('resize', function () { if (!active) return; clearTimeout(rt); rt = setTimeout(resize, 160); });
+  window.addEventListener('blur', function () { mouse.x = mouse.y = -9999; });
+
+  window.RMLoader = {
+    start: start, setProgress: setProgress, finish: finish, hideNow: hideNow,
+    state: function () {
+      var s = 0, k = 0, i;
+      for (i = 0; i < parts.length; i++) if (parts[i].hz < -1) { s += parts[i].cx; k++; }
+      return {yaw: goal.yaw, pitch: goal.pitch, zoom: goal.zoom, px: goal.px, py: goal.py, parts: parts.length, active: active, dot: dotMode, skala: capScale, depanX: k ? s / k - lay.cx - view.px : 0};
+    }
+  };
+  start();
+})();

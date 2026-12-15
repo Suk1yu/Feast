@@ -1,0 +1,231 @@
+/* Loading screen RM Megafest: logo dari partikel + bar emas.
+   API: RMLoader.start() | setProgress(0..1) | finish(callback) | hideNow() */
+(function () {
+  'use strict';
+  var root = document.getElementById('load'), cv = document.getElementById('lc');
+  if (!root || !cv || !cv.getContext) {
+    window.RMLoader = {
+      start: function () { if (root) root.hidden = false; },
+      setProgress: function () {},
+      finish: function (cb) { if (root) root.hidden = true; if (cb) cb(); },
+      hideNow: function () { if (root) root.hidden = true; }
+    };
+    return;
+  }
+  var ctx = cv.getContext('2d');
+  var LOGO_SRC = 'logo_loading.webp', MOUSE_R = 80, GOLD = '#f5c400';
+  var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  var lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  var MAX_PARTS = lowEnd ? 2600 : 5500;
+  var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var W = 0, H = 0, dpr = 1, parts = [], groups = [], bar = {x0: 0, w: 0, y: 0}, sb = 1;
+  var progress = 0, shown = 0, finished = false, active = false, fading = false, holdSet = false;
+  var raf = 0, last = 0, t0 = 0, tStart = 0, finAt = 0, nFrames = 0, accDt = 0, thinned = false;
+  var timers = [], onDone = null, rt = 0;
+  var mouse = {x: -9999, y: -9999};
+  var img = new Image(), imgOk = false;
+  img.onload = function () { imgOk = true; if (active) resize(); };
+  img.src = LOGO_SRC;
+
+  function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.5 : 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    build();
+  }
+
+  /* titik diambil dari piksel logo yang tidak transparan, warna asli disimpan (dikelompokkan per warna) */
+  function build() {
+    var now = performance.now();
+    var wasSettled = parts.length > 0 && now - t0 > 4200;
+    var gap = Math.max(40, Math.min(H * 0.06, 56)), bw = Math.min(320, W * 0.66);
+    var w = 0, h = 0;
+    if (imgOk) {
+      var s = Math.min(Math.min(W * 0.8, 640) / img.naturalWidth, (H * 0.5) / img.naturalHeight);
+      w = Math.round(img.naturalWidth * s); h = Math.round(img.naturalHeight * s);
+    }
+    var oy = Math.max(12, H * 0.47 - (h + gap + 14) / 2), ox = (W - w) / 2;
+    bar.w = bw; bar.x0 = (W - bw) / 2; bar.y = oy + h + gap;
+    parts = []; groups = []; thinned = false; sb = 1;
+    t0 = now;
+    if (!imgOk || w < 4 || h < 4) return;
+    var off = document.createElement('canvas'); off.width = w; off.height = h;
+    var c = off.getContext('2d', {willReadFrequently: true});
+    c.drawImage(img, 0, 0, w, h);
+    var d = c.getImageData(0, 0, w, h).data, idx = [], i;
+    for (i = 0; i < d.length; i += 4) if (d[i + 3] > 60) idx.push(i);
+    var n = Math.min(MAX_PARTS, Math.round(idx.length * 0.55)), map = {}, big = Math.max(W, H);
+    for (var k = 0; k < n; k++) {
+      var j = idx[(Math.random() * idx.length) | 0], q = (j / 4) | 0;
+      var r5 = d[j] >> 3, g5 = d[j + 1] >> 3, b5 = d[j + 2] >> 3, key = (r5 << 10) | (g5 << 5) | b5;
+      var grp = map[key];
+      if (!grp) { grp = map[key] = {col: 'rgb(' + (r5 * 8 + 4) + ',' + (g5 * 8 + 4) + ',' + (b5 * 8 + 4) + ')', list: []}; groups.push(grp); }
+      var ang = Math.random() * 6.2832, rad = (0.35 + Math.random() * 0.65) * big * 0.6;
+      var p = {
+        hx: ox + (q % w) + Math.random() - 0.5, hy: oy + ((q / w) | 0) + Math.random() - 0.5,
+        sx: W / 2 + Math.cos(ang) * rad, sy: H / 2 + Math.sin(ang) * rad,
+        dx: 0, dy: 0, vx: 0, vy: 0,
+        delay: Math.random() * 900, dur: 1400 + Math.random() * 900,
+        ph: Math.random() * 6.283, amp: 0.3 + Math.random() * 0.4,
+        ay: 1.5 + Math.random() * 2.5, sp: 0.6 + Math.random() * 0.6,
+        cx: 0, cy: 0, a: 0, r: Math.random() * 1.1 + 0.8, gone: false
+      };
+      parts.push(p); grp.list.push(p);
+    }
+    if (wasSettled) t0 = now - 5000;
+  }
+
+  /* kalau perangkat lambat: buang separuh titik, ukuran titik diperbesar sedikit */
+  function thin() {
+    var k = 0;
+    parts = parts.filter(function (p) { if ((k++ & 1) === 0) return true; p.gone = true; return false; });
+    for (var i = 0; i < groups.length; i++) groups[i].list = groups[i].list.filter(function (p) { return !p.gone; });
+    sb = 1.3; thinned = true;
+  }
+
+  function diamond(x, y, r) {
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
+  }
+  function hline(a, b, y) { ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); }
+
+  function drawBar(now) {
+    var x0 = bar.x0, bw = bar.w, y = bar.y, tx = x0 + bw * shown, i;
+    ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '600 11px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.fillText('MEMUAT DENAH', x0, y - 16);
+    ctx.font = '700 12px ' + FONT; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fillText(Math.round(shown * 100) + '%', x0 + bw, y - 16);
+    /* jalur */
+    ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 4; hline(x0, x0 + bw, y);
+    /* isi: gradasi emas + cahaya lembut + kilau yang berjalan */
+    var len = tx - x0;
+    if (len > 1) {
+      var g = ctx.createLinearGradient(x0, 0, tx, 0);
+      g.addColorStop(0, 'rgba(245,196,0,.3)'); g.addColorStop(1, '#ffd84a');
+      ctx.strokeStyle = 'rgba(245,196,0,.16)'; ctx.lineWidth = 11; hline(x0, tx, y);
+      ctx.strokeStyle = g; ctx.lineWidth = 4; hline(x0, tx, y);
+      if (!reduce) {
+        var sw = 54, sx = x0 - sw + ((now / 1200) % 1.6) * (len + sw), a = Math.max(x0, sx), b = Math.min(tx, sx + sw);
+        if (b - a > 2) {
+          var sg = ctx.createLinearGradient(sx, 0, sx + sw, 0);
+          sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.6)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.strokeStyle = sg; ctx.lineWidth = 4; hline(a, b, y);
+        }
+      }
+    }
+    /* penanda 0 / 25 / 50 / 75 / 100% */
+    for (i = 0; i <= 4; i++) {
+      var lit = shown >= i / 4 - 0.002;
+      ctx.fillStyle = lit ? 'rgba(255,216,74,.95)' : 'rgba(255,255,255,.22)';
+      ctx.beginPath(); ctx.arc(x0 + bw * i / 4, y + 14, lit ? 2 : 1.5, 0, 6.2832); ctx.fill();
+    }
+    /* kepala bar: halo, cincin denyut, diamond putih dengan inti emas */
+    var dr = 8 * (reduce ? 1 : 1 + Math.sin(now / 220) * 0.06);
+    var hg = ctx.createRadialGradient(tx, y, 0, tx, y, 24);
+    hg.addColorStop(0, 'rgba(255,214,70,.5)'); hg.addColorStop(1, 'rgba(255,214,70,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(tx, y, 24, 0, 6.2832); ctx.fill();
+    if (!reduce) {
+      var rp = (now / 1500) % 1;
+      ctx.globalAlpha = (1 - rp) * 0.5; ctx.strokeStyle = GOLD; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(tx, y, 9 + rp * 15, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = '#fff'; diamond(tx, y, dr);
+    ctx.fillStyle = GOLD; diamond(tx, y, dr * 0.42);
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var dt = last ? Math.min(now - last, 100) : 16; last = now;
+    nFrames++;
+    if (nFrames > 20 && nFrames <= 100) accDt += dt;
+    if (nFrames === 100 && !thinned && accDt / 80 > 30) thin();
+
+    /* progres: ikut nilai asli; kalau belum ada kabar, merayap pelan sampai 30% supaya bar tidak diam */
+    var soft = finished ? 1 : Math.min(0.3, (1 - Math.exp(-(now - tStart) / 7000)) * 0.3);
+    var tgt = Math.max(progress, soft);
+    shown += (tgt - shown) * (1 - Math.pow(0.93, dt / 16.7));
+    if (finished && !fading && !holdSet && (shown > 0.985 || now - finAt > 1600)) {
+      holdSet = true; timers.push(setTimeout(fade, 350));
+    }
+
+    var el = now - t0, i, p, n = parts.length;
+    ctx.clearRect(0, 0, W, H);
+    for (i = 0; i < n; i++) {
+      p = parts[i];
+      var tt = Math.max(0, Math.min(1, (el - p.delay) / p.dur)), e = 1 - Math.pow(1 - tt, 4);
+      var x = p.sx + (p.hx - p.sx) * e, y = p.sy + (p.hy - p.sy) * e;
+      if (!reduce) {
+        var calm = tt * tt, t = now / 1000;
+        x += Math.sin(t * 1.1 + p.ph) * p.amp * calm;
+        y += Math.sin(t * p.sp * 1.6 + p.ph * 1.7) * p.ay * calm;
+      }
+      var mx = x + p.dx - mouse.x, my = y + p.dy - mouse.y, d2 = mx * mx + my * my;
+      if (d2 < MOUSE_R * MOUSE_R) {
+        var dd = Math.sqrt(d2) || 1, f = (1 - dd / MOUSE_R) * 1.6;
+        p.vx += mx / dd * f; p.vy += my / dd * f;
+      }
+      p.vx += -p.dx * 0.05; p.vy += -p.dy * 0.05; p.vx *= 0.88; p.vy *= 0.88;
+      p.dx += p.vx; p.dy += p.vy;
+      p.cx = x + p.dx; p.cy = y + p.dy; p.a = Math.min(1, tt * 2.5 + 0.1);
+    }
+    /* warna asli muncul perlahan seiring progres; sebelum itu titik putih redup */
+    var c = shown * shown * (3 - 2 * shown), wa = 0.35 * (1 - c);
+    if (wa > 0.005) {
+      ctx.fillStyle = '#fff';
+      for (i = 0; i < n; i++) { p = parts[i]; ctx.globalAlpha = wa * p.a; ctx.fillRect(p.cx, p.cy, p.r * sb, p.r * sb); }
+    }
+    if (c > 0.005) {
+      for (var gi = 0; gi < groups.length; gi++) {
+        var L = groups[gi].list; ctx.fillStyle = groups[gi].col;
+        for (i = 0; i < L.length; i++) { p = L[i]; ctx.globalAlpha = c * p.a; ctx.fillRect(p.cx, p.cy, p.r * sb, p.r * sb); }
+      }
+    }
+    ctx.globalAlpha = 1;
+    drawBar(now);
+  }
+
+  function loop() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+  function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  function fade() {
+    if (fading || !active) return;
+    fading = true; root.classList.add('hide');
+    timers.push(setTimeout(end, 780));
+  }
+  function end() {
+    clearTimers(); stopLoop(); root.hidden = true; active = false; fading = false;
+    parts = []; groups = []; cv.width = 0; cv.height = 0;
+    var cb = onDone; onDone = null;
+    if (cb) { try { cb(); } catch (e) { console.error(e); } }
+  }
+
+  function start() {
+    if (active && !finished) return;
+    clearTimers(); finished = false; fading = false; holdSet = false; onDone = null; active = true;
+    progress = 0; shown = 0; nFrames = 0; accDt = 0; parts = []; groups = [];
+    root.classList.remove('hide'); root.hidden = false; tStart = performance.now();
+    resize(); loop();
+  }
+  function setProgress(v) { if (active && !finished) progress = Math.max(progress, Math.min(1, +v || 0)); }
+  function finish(cb) {
+    if (!active) { if (cb) cb(); return; }
+    if (finished) { if (cb) onDone = cb; return; }
+    finished = true; progress = 1; onDone = cb || null; finAt = performance.now();
+    timers.push(setTimeout(fade, 2800)); /* jaring pengaman kalau animasi macet */
+  }
+  function hideNow() {
+    clearTimers(); stopLoop(); root.hidden = true; active = false; finished = false; fading = false; onDone = null;
+  }
+
+  window.addEventListener('resize', function () { if (!active) return; clearTimeout(rt); rt = setTimeout(resize, 160); });
+  window.addEventListener('pointermove', function (e) { mouse.x = e.clientX; mouse.y = e.clientY; }, {passive: true});
+  var off = function () { mouse.x = mouse.y = -9999; };
+  window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off); window.addEventListener('blur', off);
+  document.documentElement.addEventListener('pointerleave', off);
+
+  window.RMLoader = {start: start, setProgress: setProgress, finish: finish, hideNow: hideNow};
+  start();
+})();

@@ -16,12 +16,13 @@ const RENDAH_TERANG = .95;
 const FL = {x0: -66.8, x1: 67.2, z0: -37.6, z1: 38.4};
 const store = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
 
+const RML = window.RMLoader || {start() { $('load').hidden = false; }, setProgress() {}, finish(cb) { $('load').hidden = true; if (cb) cb(); }, hideNow() { $('load').hidden = true; }};
 let renderer;
 try {
   if (!document.createElement('canvas').getContext('webgl2')) throw 0;
   renderer = new THREE.WebGLRenderer({antialias: false, alpha: true, powerPreference: 'high-performance'});
 } catch (e) {
-  $('load').hidden = true; $('bk').classList.remove('on'); $('msg').hidden = false;
+  RML.hideNow(); $('bk').classList.remove('on'); $('msg').hidden = false;
   $('msg').textContent = 'Browser/HP ini tidak mendukung WebGL2, jadi peta 3D tidak bisa dibuka.';
   throw e;
 }
@@ -45,7 +46,7 @@ loader.setKTX2Loader(ktx2);
 
 let data, model = null, floor = null, tier = 'rendah', pins = [], detail = null, activeId = null, loadedGlb = '', loadedFloor = '', busy = false;
 const matCache = new Map();
-function syncBlur() { $('bk').classList.toggle('on', !$('load').hidden || anyPicker()); }
+function syncBlur() { $('bk').classList.toggle('on', anyPicker()); }
 
 /* ---------- tingkat grafik ---------- */
 function detectTier() {
@@ -102,7 +103,7 @@ function makeFloor(tex) {
   } else floor.userData.m0.map?.dispose();
   floor.userData.m0.map = tex; floor.userData.m0.needsUpdate = true; matCache.forEach((m, k) => { if (k.endsWith(floor.userData.m0.uuid)) { m.dispose(); matCache.delete(k); } });
 }
-function setProgress(p) { const n = Math.round(p * 100); loadPct = n; $('pct').textContent = n + '%'; $('load').style.setProperty('--p', n + '%'); }
+function setProgress(p) { const n = Math.round(p * 100); loadPct = n; RML.setProgress(p); }
 /* berkas tambahan kecil per tingkat (mobil di grafik rendah); gagal dimuat tidak masalah */
 function loadExtra(file, owner) {
   loader.load('./models/' + file, g => { if (model !== owner) { disposeModel(g.scene); return; } owner.add(g.scene); applyMaterials(); }, undefined, () => {});
@@ -118,7 +119,7 @@ function loadFloor(file) {
 }
 async function setTier(t) {
   if (busy) return; busy = true; tier = t; document.documentElement.dataset.q = t; const c = TIERS[t];
-  if (loadedGlb !== c.glb || loadedFloor !== c.floor) { $('load').hidden = false; $('m').classList.add('ld'); setProgress(0); catTalk(true); syncBlur(); }
+  if (loadedGlb !== c.glb || loadedFloor !== c.floor) { RML.start(); $('m').classList.add('ld'); syncBlur(); }
   const ok1 = loadedGlb === c.glb || await loadGlb(c.glb);
   const ok2 = loadedFloor === c.floor || await loadFloor(c.floor);
   if (!ok1 && !model && !floor) { // berkas model belum ada: mode uji
@@ -126,9 +127,9 @@ async function setTier(t) {
     g.add(new THREE.Mesh(new THREE.PlaneGeometry(134, 76).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x9db38f})), new THREE.GridHelper(120, 24, 0x667766, 0x889988));
     model = g; scene.add(model); toast('models/*.glb belum ada: mode uji (lantai kosong)');
   } else if (!ok1 || !ok2) toast('Sebagian berkas model gagal dimuat');
-  $('load').hidden = true; catTalk(false); busy = false; syncBlur(); requestAnimationFrame(() => requestAnimationFrame(() => $('m').classList.remove('ld'))); applyMaterials();
+  RML.finish(showNotice); catTalk(false); busy = false; syncBlur(); requestAnimationFrame(() => requestAnimationFrame(() => $('m').classList.remove('ld'))); applyMaterials();
   renderer.render(scene, camera);
-  console.log('DENAH_SIAP', JSON.stringify({tier, panggilan: renderer.info.render.calls, segitiga: renderer.info.render.triangles, tekstur: renderer.info.memory.textures, geometri: renderer.info.memory.geometries})); showNotice();
+  console.log('DENAH_SIAP', JSON.stringify({tier, panggilan: renderer.info.render.calls, segitiga: renderer.info.render.triangles, tekstur: renderer.info.memory.textures, geometri: renderer.info.memory.geometries}));
 }
 function setQuality(v) { store.set('q', v); setTier(v === 'auto' ? detectTier() : v); }
 
@@ -351,7 +352,7 @@ function makePicker(id, anchorId, items, center, Rs, getKey, onSelect, onClose) 
   root.innerHTML = '<svg width="1" height="1" style="position:absolute;overflow:visible"><path class="e"/><path class="f"/></svg><div class="pcap"><b></b><small></small></div>';
   const cap = root.querySelector('.pcap'), slot = i => (center + (i - (N - 1) / 2) * STEP) * Math.PI / 180;
   function arc() {
-    const m = mobUI(); R = m ? Rs[1] : Rs[0]; STEP = 2 * Math.asin(((m ? 42 : 48) + 6) / (2 * R)) * 180 / Math.PI;
+    const m = mobUI(); R = m ? Rs[1] : Rs[0]; STEP = 2 * Math.asin(((m ? 36 : 48) + 6) / (2 * R)) * 180 / Math.PI;
     const half = (N - 1) / 2 * STEP, a0 = (center - half) * Math.PI / 180, a1 = (center + half) * Math.PI / 180;
     root.querySelectorAll('path.e,path.f').forEach(p => p.setAttribute('d', `M${Math.cos(a0) * R} ${Math.sin(a0) * R}A${R} ${R} 0 0 1 ${Math.cos(a1) * R} ${Math.sin(a1) * R}`));
   }
@@ -362,7 +363,7 @@ function makePicker(id, anchorId, items, center, Rs, getKey, onSelect, onClose) 
       b.style.transform = `translate(${Math.cos(a) * R}px,${Math.sin(a) * R}px) translate(-50%,-50%) scale(${1 + .14 * near})`; b.classList.toggle('on', i === sel);
     });
     if (sel !== shown) { shown = sel; cap.firstChild.textContent = items[sel].l; cap.lastChild.textContent = items[sel].d || ''; }
-    const a = slot(sel), rr = R + (mobUI() ? 36 : 40); cap.style.transform = `translate(${Math.cos(a) * rr}px,${Math.sin(a) * rr}px) translateY(-50%)`;
+    const a = slot(sel), rr = R + (mobUI() ? 30 : 40); cap.style.transform = `translate(${Math.cos(a) * rr}px,${Math.sin(a) * rr}px) translateY(-50%)`;
   }
   function spin(cb) { cancelAnimationFrame(raf); (function s() { pos += (tgt - pos) * .25; if (Math.abs(tgt - pos) < .01) { pos = tgt; lay(); if (cb) cb(); return; } lay(); raf = requestAnimationFrame(s); })(); }
   const els = items.map((it, i) => {
@@ -388,8 +389,8 @@ function closeAllPickers(except) { for (const k in pickers) if (pickers[k] !== e
 const anyPicker = () => Object.values(pickers).some(p => p.open);
 const bars = k => SV([['3', '14', '7'], ['9.8', '9', '12'], ['16.5', '4', '17']].map((b, i) => `<rect x="${b[0]}" y="${b[1]}" width="4.5" height="${b[2]}" rx="1.2" fill="currentColor" stroke="none" opacity="${i < k ? 1 : .3}"/>`).join(''));
 const AUTO_ICON = SV('<circle cx="12" cy="12" r="9"/><text x="12" y="16.3" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none">A</text>');
-makePicker('tp', 'tm', TIMES.map(k => ({k, l: k[0].toUpperCase() + k.slice(1), h: TIME_ICON[k]})), -45, [96, 84], () => timeNow, k => { if (k !== timeNow) setTime(k); });
-makePicker('gp', 'lg', [{k: 'auto', l: 'Otomatis', d: 'Sesuai HP-mu', h: AUTO_ICON}, {k: 'rendah', l: 'Rendah', d: 'Hemat baterai', h: bars(1)}, {k: 'sedang', l: 'Sedang', d: 'Seimbang', h: bars(2)}, {k: 'tinggi', l: 'Tinggi', d: 'Paling detail', h: bars(3)}], 50, [112, 84], () => gfxMode, null, k => { if (k !== gfxMode) { gfxMode = k; setQuality(k); } });
+makePicker('tp', 'tm', TIMES.map(k => ({k, l: k[0].toUpperCase() + k.slice(1), h: TIME_ICON[k]})), -45, [96, 70], () => timeNow, k => { if (k !== timeNow) setTime(k); });
+makePicker('gp', 'lg', [{k: 'auto', l: 'Otomatis', d: 'Sesuai HP-mu', h: AUTO_ICON}, {k: 'rendah', l: 'Rendah', d: 'Hemat baterai', h: bars(1)}, {k: 'sedang', l: 'Sedang', d: 'Seimbang', h: bars(2)}, {k: 'tinggi', l: 'Tinggi', d: 'Paling detail', h: bars(3)}], 50, [112, 80], () => gfxMode, null, k => { if (k !== gfxMode) { gfxMode = k; setQuality(k); } });
 $('tm').onclick = () => pickers.tp.open ? pickers.tp.hide() : pickers.tp.show();
 $('lg').onclick = () => pickers.gp.open ? pickers.gp.hide() : pickers.gp.show();
 
@@ -401,7 +402,7 @@ const CAT_COL = {Acara: '#2f6bff', Akses: '#0f9d8a', Area: '#7a4dff', Fasilitas:
 function buildCards() {
   const st = $('sheet'), N = data.titik.length; st.innerHTML = '';
   cards = data.titik.map((p, i) => {
-    const e = document.createElement('div'); e.className = 'cd'; e.style.setProperty('--ac', p.kategori === 'Area' && p.zona ? p.zona.warna : (CAT_COL[p.kategori] || '#2f6bff'));
+    const e = document.createElement('div'); e.className = 'cd'; const acc = p.kategori === 'Area' && p.zona ? p.zona.warna : (CAT_COL[p.kategori] || '#2f6bff'); e.style.setProperty('--ac', acc); const hx = String(acc).replace('#', ''); if (hx.length === 6 && parseInt(hx.slice(0, 2), 16) * .3 + parseInt(hx.slice(2, 4), 16) * .59 + parseInt(hx.slice(4, 6), 16) * .11 > 190) e.style.setProperty('--tc', '#5b6b85');
     e.innerHTML = '<div class="ch"><span class="ic"></span><small></small><em></em></div><h2></h2><p class="cx"></p>';
     e.querySelector('.ic').innerHTML = CAT_ICON[p.kategori] || CAT_ICON.default; e.querySelector('small').textContent = p.kategori;
     e.querySelector('em').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0');
@@ -497,7 +498,7 @@ function bubbleShape(w, h, dx, dy, mob) {
   return {d, pad};
 }
 function say(t, ms = 3200, el) {
-  const a = el || ($('load').hidden ? $('ct') : $('load').querySelector('img')), r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, rc = Math.max(r.width, r.height) * .42;
+  const a = el || $('ct'), r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, rc = Math.max(r.width, r.height) * .42;
   const b = document.createElement('div'); b.className = 'bb'; b.innerHTML = '<svg><path/></svg><span></span>'; b.lastChild.textContent = t; document.body.appendChild(b);
   const w = b.offsetWidth, h = b.offsetHeight, right = cx > innerWidth * .6, low = cy > innerHeight * .6;
   const AN = right ? [-165, -140, -115, -95, 175] : low ? [-150, -120, -90, -60, -30, 165] : [-150, -120, -90, -60, -30, 15, 165];
